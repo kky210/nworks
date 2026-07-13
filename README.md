@@ -14,7 +14,7 @@ Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-server
 </p>
 
 Full-featured MCP server for LINE WORKS (NAVER WORKS).
-CLI + MCP server — 27 tools covering messages, calendar, drive, mail, tasks, and boards.
+CLI + MCP server — 28 tools covering messages, calendar, drive, mail, tasks, and boards.
 
 ## Quickstart
 
@@ -100,11 +100,11 @@ Then add to your MCP config (`~/.config/claude/claude_desktop_config.json`):
 }
 ```
 
-One login enables all 27 tools. No extra env setup needed.
+One login enables all 28 tools. No extra env setup needed.
 
 > Without CLI login, an AI agent can call `nworks_setup` → `nworks_login_user` to authenticate via browser directly. Client Secret and Private Key path must be pre-configured via MCP config `env` field or system environment variables.
 
-### MCP Tools (26)
+### MCP Tools (28)
 
 | Tool | Description | Auth |
 |------|-------------|------|
@@ -131,7 +131,8 @@ One login enables all 27 tools. No extra env setup needed.
 | **Mail** | | |
 | `nworks_mail_send` | Send mail | User OAuth (mail) |
 | `nworks_mail_list` | List mailbox | User OAuth (mail.read) |
-| `nworks_mail_read` | Read mail detail | User OAuth (mail.read) |
+| `nworks_mail_read` | Read mail detail (body cleaned to plain text) | User OAuth (mail.read) |
+| `nworks_mail_attachment` | Read a mail attachment's text (txt/csv/json/html…) | User OAuth (mail.read) |
 | **Tasks** | | |
 | `nworks_task_list` | List tasks | User OAuth (task.read) |
 | `nworks_task_create` | Create task | User OAuth (task + user.read) |
@@ -269,10 +270,19 @@ nworks mail read --id <mailId>
 
 # Keep the raw HTML body instead
 nworks mail read --id <mailId> --html
+
+# Read an attachment's text (txt/csv/json/html/ics…); attachmentId comes from `mail read`
+nworks mail attachment --id <mailId> --attachment <attachmentId>
+
+# Save a binary attachment (PDF, images, Office docs) to disk instead
+nworks mail attachment --id <mailId> --attachment <attachmentId> --out ./downloads
 ```
 
 > The mail body is HTML-stripped to readable plain text by default (great for AI summaries).
 > Use `--html` (CLI) or `format: "html" | "both"` (MCP `nworks_mail_read`) to get the original HTML.
+>
+> `mail attachment` returns text-based attachments inline (HTML is cleaned too). Binary types
+> (PDF, Office, images) can't be text-extracted — use `--out` to save them.
 
 ### Tasks (User OAuth)
 

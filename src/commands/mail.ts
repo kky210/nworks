@@ -1,8 +1,12 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { Command } from "commander";
 import * as mailApi from "../api/mail.js";
 import { output } from "../output/format.js";
 import { cliError } from "../output/cli-error.js";
 import { htmlToText } from "../utils/html-to-text.js";
+import { attachmentTextOrNull } from "../utils/attachment-text.js";
+import { sanitizeFileName } from "../utils/sanitize.js";
 
 const sendCommand = new Command("send")
   .description("Send a mail (requires User OAuth with mail scope)")
@@ -130,8 +134,57 @@ const readCommand = new Command("read")
     }
   });
 
+const attachmentCommand = new Command("attachment")
+  .description("Download or read a mail attachment (requires User OAuth with mail or mail.read scope)")
+  .requiredOption("--id <mailId>", "Mail ID")
+  .requiredOption("--attachment <attachmentId>", "Attachment ID (from `mail read`)")
+  .option("--out <dir>", "Save to this directory instead of printing text")
+  .option("--user <userId>", "Target user ID (default: me)")
+  .option("--profile <name>", "Profile name", "default")
+  .option("--json", "JSON output")
+  .action(async (opts) => {
+    try {
+      const { filename, buffer } = await mailApi.downloadAttachment(
+        parseInt(opts.id as string, 10),
+        parseInt(opts.attachment as string, 10),
+        (opts.user as string | undefined) ?? "me",
+        opts.profile as string
+      );
+
+      // --out: 파일로 저장 (바이너리 안전)
+      if (opts.out) {
+        const outPath = join(opts.out as string, sanitizeFileName(filename));
+        await writeFile(outPath, buffer);
+        output(
+          { success: true, filename, path: outPath, size: buffer.length },
+          opts
+        );
+        return;
+      }
+
+      // 기본: 텍스트로 추출 가능하면 본문 출력, 아니면 저장 안내
+      const text = attachmentTextOrNull(filename, buffer);
+      if (text !== null) {
+        output({ filename, size: buffer.length, text }, opts);
+      } else {
+        output(
+          {
+            filename,
+            size: buffer.length,
+            binary: true,
+            message: "Binary attachment — cannot extract text. Save it with --out <dir>.",
+          },
+          opts
+        );
+      }
+    } catch (err) {
+      cliError(err, opts, "mail");
+    }
+  });
+
 export const mailCommand = new Command("mail")
   .description("Mail operations (requires User OAuth with mail scope)")
   .addCommand(sendCommand)
   .addCommand(listCommand)
-  .addCommand(readCommand);
+  .addCommand(readCommand)
+  .addCommand(attachmentCommand);

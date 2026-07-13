@@ -176,3 +176,35 @@ export async function readMail(
 
   return (await res.json()) as MailDetail;
 }
+
+/**
+ * 메일 첨부파일을 다운로드한다.
+ * API는 Base64로 인코딩된 `data`를 반환하며(최대 25MB), 이를 디코드해 Buffer로 돌려준다.
+ * attachmentId는 readMail 응답의 attachments[].attachmentId로 조회 가능.
+ */
+export async function downloadAttachment(
+  mailId: number,
+  attachmentId: number,
+  userId = "me",
+  profile = "default"
+): Promise<{ filename: string; buffer: Buffer }> {
+  const url = `${BASE_URL}/users/${sanitizePathSegment(userId)}/mail/${sanitizePathSegment(String(mailId))}/attachments/${sanitizePathSegment(String(attachmentId))}`;
+
+  if (process.env["NWORKS_VERBOSE"] === "1") {
+    console.error(`[nworks] GET ${url}`);
+  }
+
+  const res = await authedFetch(url, { method: "GET" }, profile);
+
+  if (!res.ok) return handleError(res);
+
+  const data = (await res.json()) as { data?: string; filename?: string };
+  if (!data.data) {
+    throw new ApiError("NO_ATTACHMENT_DATA", "Attachment response had no data", res.status);
+  }
+
+  return {
+    filename: data.filename ?? `attachment-${attachmentId}`,
+    buffer: Buffer.from(data.data, "base64"),
+  };
+}

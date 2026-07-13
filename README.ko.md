@@ -14,7 +14,7 @@ Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-server
 </p>
 
 NAVER WORKS (LINE WORKS) 최초의 MCP 서버.
-메시지, 캘린더, 드라이브, 메일, 할 일, 게시판 — 27개 도구를 CLI와 AI 에이전트에서 쓸 수 있습니다.
+메시지, 캘린더, 드라이브, 메일, 할 일, 게시판 — 28개 도구를 CLI와 AI 에이전트에서 쓸 수 있습니다.
 
 ## Quickstart
 
@@ -100,11 +100,11 @@ nworks login --user --scope "calendar calendar.read file file.read mail mail.rea
 }
 ```
 
-로그인 한 번이면 27개 도구 모두 사용 가능. 별도 env 설정 불필요.
+로그인 한 번이면 28개 도구 모두 사용 가능. 별도 env 설정 불필요.
 
 > **MCP에서 AI 에이전트가 직접 설정하기**: CLI 로그인 없이도 AI 에이전트가 `nworks_setup` → `nworks_login_user` 순서로 호출하면 브라우저 로그인만으로 전체 기능을 사용할 수 있습니다. Client Secret과 Private Key 경로는 MCP 설정의 `env` 필드 또는 시스템 환경변수로 미리 설정해야 합니다.
 
-### MCP 도구 목록 (27개)
+### MCP 도구 목록 (28개)
 
 | 도구 | 설명 | 필요 인증 |
 |------|------|----------|
@@ -131,7 +131,8 @@ nworks login --user --scope "calendar calendar.read file file.read mail mail.rea
 | **메일** | | |
 | `nworks_mail_send` | 메일 전송 | User OAuth (mail) |
 | `nworks_mail_list` | 메일 목록 조회 | User OAuth (mail.read) |
-| `nworks_mail_read` | 메일 상세 조회 | User OAuth (mail.read) |
+| `nworks_mail_read` | 메일 상세 조회 (본문 정제 평문) | User OAuth (mail.read) |
+| `nworks_mail_attachment` | 첨부파일 텍스트 읽기 (txt/csv/json/html 등) | User OAuth (mail.read) |
 | **할 일** | | |
 | `nworks_task_list` | 할 일 목록 조회 | User OAuth (task.read) |
 | `nworks_task_create` | 할 일 생성 | User OAuth (task + user.read) |
@@ -269,10 +270,19 @@ nworks mail read --id <mailId>
 
 # 원본 HTML 본문 그대로 보기
 nworks mail read --id <mailId> --html
+
+# 첨부파일 텍스트 읽기 (txt/csv/json/html/ics 등). attachmentId는 `mail read`로 조회
+nworks mail attachment --id <mailId> --attachment <attachmentId>
+
+# 바이너리 첨부(PDF·이미지·오피스 문서)는 파일로 저장
+nworks mail attachment --id <mailId> --attachment <attachmentId> --out ./downloads
 ```
 
 > 메일 본문은 기본적으로 HTML 태그를 제거한 읽기 좋은 평문으로 반환됩니다 (AI 요약에 적합).
 > 원본 HTML이 필요하면 `--html`(CLI) 또는 `format: "html" | "both"`(MCP `nworks_mail_read`)을 사용하세요.
+>
+> `mail attachment`는 텍스트류 첨부를 본문 그대로 반환합니다(HTML은 정제). PDF·오피스·이미지 같은
+> 바이너리는 텍스트 추출이 안 되며 `--out`으로 저장하세요.
 
 ### 할 일 (User OAuth)
 

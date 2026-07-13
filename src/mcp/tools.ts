@@ -14,6 +14,7 @@ import { mcpErrorHint } from "../utils/error-hints.js";
 import { generateSecureState, validateLocalPath, sanitizeFileName } from "../utils/sanitize.js";
 import { todaySeoulRange } from "../utils/datetime.js";
 import { htmlToText } from "../utils/html-to-text.js";
+import { attachmentTextOrNull } from "../utils/attachment-text.js";
 
 export function registerTools(server: McpServer): void {
   // Tool 0: 초기 설정
@@ -694,6 +695,46 @@ OAuth Redirect URI: http://localhost:9876/callback`,
 
         return {
           content: [{ type: "text" as const, text: JSON.stringify(payload) }],
+        };
+      } catch (err) {
+        return {
+          content: [{ type: "text" as const, text: mcpErrorHint(err, "mail.read") }],
+          isError: true,
+        };
+      }
+    }
+  );
+
+  // Tool 13b: 메일 첨부파일 텍스트 읽기
+  server.tool(
+    "nworks_mail_attachment",
+    "메일 첨부파일의 텍스트 내용을 읽습니다. '첨부파일 내용 확인해줘', 'CSV 첨부 요약해줘' 등의 요청에 사용. 텍스트류(txt·csv·json·xml·html·ics 등)는 내용을 그대로 반환하며, HTML은 정제 텍스트로 반환합니다. PDF·오피스 문서·이미지 같은 바이너리는 텍스트 추출이 불가하며(별도 파서 필요), 이 경우 CLI `nworks mail attachment --out`으로 저장하도록 안내합니다. mailId·attachmentId는 nworks_mail_read로 조회 가능. User OAuth 인증 필요 (mail.read scope)",
+    {
+      mailId: z.number().describe("메일 ID (nworks_mail_read로 조회 가능)"),
+      attachmentId: z.number().describe("첨부파일 ID (nworks_mail_read의 attachments[].id)"),
+      userId: z.string().optional().describe("대상 사용자 ID (미지정 시 me)"),
+    },
+    async ({ mailId, attachmentId, userId }) => {
+      try {
+        const { filename, buffer } = await mailApi.downloadAttachment(
+          mailId,
+          attachmentId,
+          userId ?? "me"
+        );
+        const text = attachmentTextOrNull(filename, buffer);
+
+        if (text !== null) {
+          return {
+            content: [{ type: "text" as const, text: JSON.stringify({ filename, size: buffer.length, text }) }],
+          };
+        }
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify({
+            filename,
+            size: buffer.length,
+            binary: true,
+            message: "바이너리 첨부파일이라 텍스트 추출이 불가합니다. CLI `nworks mail attachment --id <mailId> --attachment <attachmentId> --out <경로>`로 저장하세요.",
+          }) }],
         };
       } catch (err) {
         return {
