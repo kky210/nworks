@@ -27,6 +27,19 @@ export interface EventListResult {
   }>;
 }
 
+export interface CalendarInfo {
+  calendarId: string;
+  calendarName: string;
+  isShowOnLNBList?: boolean;
+  displayOrder?: number;
+}
+
+/** listAllEvents가 반환하는, 어느 캘린더 소속인지 태깅된 이벤트 */
+export type AggregatedEvent = CalendarEvent & {
+  calendarId: string;
+  calendarName: string;
+};
+
 export interface CreateEventOptions {
   summary: string;
   start: string;
@@ -118,6 +131,134 @@ export async function listEvents(
 
   const data = (await res.json()) as EventListResult;
   return { events: data.events ?? [] };
+}
+
+/**
+ * 사용자가 접근 가능한 캘린더 목록을 조회한다 (개인 + 톡방 캘린더).
+ * cursor 페이징을 끝까지 따라가 전부 반환한다.
+ */
+export async function listCalendars(
+  userId = "me",
+  profile = "default"
+): Promise<CalendarInfo[]> {
+  const calendars: CalendarInfo[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const params = new URLSearchParams();
+    params.set("count", "50");
+    if (cursor) params.set("cursor", cursor);
+
+    const url = `${BASE_URL}/users/${sanitizePathSegment(userId)}/calendar-personals?${params.toString()}`;
+
+    if (process.env["NWORKS_VERBOSE"] === "1") {
+      console.error(`[nworks] GET ${url}`);
+    }
+
+    const res = await authedFetch(url, { method: "GET" }, profile);
+    if (!res.ok) return handleError(res);
+
+    const data = (await res.json()) as {
+      calendarPersonals?: CalendarInfo[];
+      responseMetaData?: { nextCursor?: string };
+    };
+    calendars.push(...(data.calendarPersonals ?? []));
+    cursor = data.responseMetaData?.nextCursor || undefined;
+  } while (cursor);
+
+  return calendars;
+}
+
+/** 특정 캘린더(calendarId)의 일정을 조회한다 */
+export async function listEventsInCalendar(
+  calendarId: string,
+  fromDateTime: string,
+  untilDateTime: string,
+  userId = "me",
+  profile = "default"
+): Promise<EventListResult> {
+  const from = encodeURIComponent(fromDateTime);
+  const until = encodeURIComponent(untilDateTime);
+
+  const url = `${BASE_URL}/users/${sanitizePathSegment(userId)}/calendars/${sanitizePathSegment(calendarId)}/events?fromDateTime=${from}&untilDateTime=${until}`;
+
+  if (process.env["NWORKS_VERBOSE"] === "1") {
+    console.error(`[nworks] GET ${url}`);
+  }
+
+  const res = await authedFetch(url, { method: "GET" }, profile);
+  if (!res.ok) return handleError(res);
+
+  const data = (await res.json()) as EventListResult;
+  return { events: data.events ?? [] };
+}
+
+/**
+ * 사용자의 모든 캘린더에서 일정을 조회해 하나로 합쳐 반환한다.
+ * 각 이벤트에 소속 calendarId/calendarName을 태깅한다.
+ * 캘린더 목록 조회에 실패하면 기본 캘린더 조회로 폴백한다.
+ */
+export async function listAllEvents(
+  fromDateTime: string,
+  untilDateTime: string,
+  userId = "me",
+  profile = "default"
+): Promise<{
+  events: AggregatedEvent[];
+  calendarCount: number;
+  /** 조회에 실패해 결과에서 빠진 캘린더 이름 목록 (권한 등) */
+  skippedCalendars: string[];
+}> {
+  let calendars: CalendarInfo[];
+  try {
+    calendars = await listCalendars(userId, profile);
+  } catch (err) {
+    if (process.env["NWORKS_VERBOSE"] === "1") {
+      console.error(`[nworks] listCalendars failed, falling back to default calendar: ${String(err)}`);
+    }
+    calendars = [];
+  }
+
+  // 캘린더 목록을 못 얻으면 기본 캘린더만이라도 조회
+  if (calendars.length === 0) {
+    const result = await listEvents(fromDateTime, untilDateTime, userId, profile);
+    const events = result.events.flatMap((e) =>
+      e.eventComponents.map((c) => ({ ...c, calendarId: "", calendarName: "" }))
+    );
+    return { events, calendarCount: 0, skippedCalendars: [] };
+  }
+
+  const skippedCalendars: string[] = [];
+
+  const perCalendar = await Promise.all(
+    calendars.map(async (cal) => {
+      try {
+        const result = await listEventsInCalendar(
+          cal.calendarId,
+          fromDateTime,
+          untilDateTime,
+          userId,
+          profile
+        );
+        return result.events.flatMap((e) =>
+          e.eventComponents.map((c) => ({
+            ...c,
+            calendarId: cal.calendarId,
+            calendarName: cal.calendarName,
+          }))
+        );
+      } catch (err) {
+        // 개별 캘린더 조회 실패(권한 등)는 건너뛰되, 어떤 캘린더가 빠졌는지 기록한다
+        skippedCalendars.push(cal.calendarName || cal.calendarId);
+        if (process.env["NWORKS_VERBOSE"] === "1") {
+          console.error(`[nworks] calendar ${cal.calendarId} events failed: ${String(err)}`);
+        }
+        return [] as AggregatedEvent[];
+      }
+    })
+  );
+
+  return { events: perCalendar.flat(), calendarCount: calendars.length, skippedCalendars };
 }
 
 export async function createEvent(

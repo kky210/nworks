@@ -12,6 +12,7 @@ import { runChecks } from "../commands/doctor.js";
 import { buildAuthorizeUrl, startOAuthCallbackServer, revokeToken } from "../auth/oauth-user.js";
 import { mcpErrorHint } from "../utils/error-hints.js";
 import { generateSecureState, validateLocalPath, sanitizeFileName } from "../utils/sanitize.js";
+import { todaySeoulRange } from "../utils/datetime.js";
 
 export function registerTools(server: McpServer): void {
   // Tool 0: 초기 설정
@@ -196,33 +197,85 @@ OAuth Redirect URI: http://localhost:9876/callback`,
     }
   );
 
-  // Tool 4: 캘린더 일정 목록
+  // Tool 4: 캘린더 일정 목록 (모든 캘린더 집계)
   server.tool(
     "nworks_calendar_list",
-    "사용자의 캘린더 일정/스케줄을 조회합니다. '오늘 일정 알려줘', '이번 주 스케줄 확인' 등의 요청에 사용. User OAuth 인증 필요 (calendar.read scope). 미로그인 시 nworks_login_user로 로그인 필요",
+    "사용자의 모든 캘린더에서 일정/스케줄을 조회합니다 (개인·톡방 캘린더 전체 집계). '오늘 일정 알려줘', '이번 주 스케줄 확인' 등의 요청에 사용. 각 일정에 소속 캘린더 이름이 붙습니다. fromDateTime/untilDateTime을 모두 생략하면 자동으로 '오늘'(Asia/Seoul)로 조회하므로, 현재 날짜를 몰라도 안전합니다. 특정 캘린더만 보려면 calendarId 지정. 응답의 skippedCalendars는 권한 등으로 조회 실패해 결과에서 빠진 캘린더 목록입니다. User OAuth 인증 필요 (calendar.read scope). 미로그인 시 nworks_login_user로 로그인 필요",
     {
-      fromDateTime: z.string().describe("시작 일시 (YYYY-MM-DDThh:mm:ss+09:00)"),
-      untilDateTime: z.string().describe("종료 일시 (YYYY-MM-DDThh:mm:ss+09:00)"),
+      fromDateTime: z.string().optional().describe("시작 일시 (YYYY-MM-DDThh:mm:ss+09:00). 생략 시 오늘 00:00 (Asia/Seoul)"),
+      untilDateTime: z.string().optional().describe("종료 일시 (YYYY-MM-DDThh:mm:ss+09:00). 생략 시 오늘 23:59 (Asia/Seoul)"),
+      userId: z.string().optional().describe("대상 사용자 ID (미지정 시 me)"),
+      calendarId: z
+        .string()
+        .optional()
+        .describe("특정 캘린더만 조회 (미지정 시 모든 캘린더 집계). nworks_calendar_calendars로 ID 조회 가능"),
+    },
+    async ({ fromDateTime, untilDateTime, userId, calendarId }) => {
+      try {
+        const today = todaySeoulRange();
+        const from = fromDateTime ?? today.from;
+        const until = untilDateTime ?? today.until;
+
+        if (calendarId) {
+          const result = await calendarApi.listEventsInCalendar(
+            calendarId,
+            from,
+            until,
+            userId ?? "me"
+          );
+          const events = result.events.flatMap((e) =>
+            e.eventComponents.map((c) => ({
+              eventId: c.eventId,
+              summary: c.summary,
+              start: c.start.dateTime ?? c.start.date ?? "",
+              end: c.end.dateTime ?? c.end.date ?? "",
+              location: c.location ?? "",
+              calendar: calendarId,
+            }))
+          );
+          return {
+            content: [{ type: "text" as const, text: JSON.stringify({ events, count: events.length, range: { from, until } }) }],
+          };
+        }
+
+        const { events: raw, calendarCount, skippedCalendars } =
+          await calendarApi.listAllEvents(from, until, userId ?? "me");
+        const events = raw.map((c) => ({
+          eventId: c.eventId,
+          summary: c.summary,
+          start: c.start.dateTime ?? c.start.date ?? "",
+          end: c.end.dateTime ?? c.end.date ?? "",
+          location: c.location ?? "",
+          calendar: c.calendarName,
+        }));
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify({ events, count: events.length, calendarCount, skippedCalendars, range: { from, until } }) }],
+        };
+      } catch (err) {
+        return {
+          content: [{ type: "text" as const, text: mcpErrorHint(err, "calendar.list") }],
+          isError: true,
+        };
+      }
+    }
+  );
+
+  // Tool 4b: 캘린더 목록 조회
+  server.tool(
+    "nworks_calendar_calendars",
+    "사용자가 접근 가능한 캘린더 목록과 각 캘린더 ID를 조회합니다 (개인·톡방 캘린더). '내 캘린더 목록 보여줘', 특정 캘린더의 일정만 조회하기 전에 ID를 찾을 때 사용. User OAuth 인증 필요 (calendar.read scope)",
+    {
       userId: z.string().optional().describe("대상 사용자 ID (미지정 시 me)"),
     },
-    async ({ fromDateTime, untilDateTime, userId }) => {
+    async ({ userId }) => {
       try {
-        const result = await calendarApi.listEvents(
-          fromDateTime,
-          untilDateTime,
-          userId ?? "me"
-        );
-        const events = result.events.flatMap((e) =>
-          e.eventComponents.map((c) => ({
-            eventId: c.eventId,
-            summary: c.summary,
-            start: c.start.dateTime ?? c.start.date ?? "",
-            end: c.end.dateTime ?? c.end.date ?? "",
-            location: c.location ?? "",
-          }))
-        );
+        const calendars = await calendarApi.listCalendars(userId ?? "me");
+        const list = calendars.map((c) => ({
+          calendarId: c.calendarId,
+          name: c.calendarName,
+        }));
         return {
-          content: [{ type: "text" as const, text: JSON.stringify({ events, count: events.length }) }],
+          content: [{ type: "text" as const, text: JSON.stringify({ calendars: list, count: list.length }) }],
         };
       } catch (err) {
         return {

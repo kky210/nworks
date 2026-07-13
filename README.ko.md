@@ -14,7 +14,7 @@ Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-server
 </p>
 
 NAVER WORKS (LINE WORKS) 최초의 MCP 서버.
-메시지, 캘린더, 드라이브, 메일, 할 일, 게시판 — 26개 도구를 CLI와 AI 에이전트에서 쓸 수 있습니다.
+메시지, 캘린더, 드라이브, 메일, 할 일, 게시판 — 27개 도구를 CLI와 AI 에이전트에서 쓸 수 있습니다.
 
 ## Quickstart
 
@@ -100,11 +100,11 @@ nworks login --user --scope "calendar calendar.read file file.read mail mail.rea
 }
 ```
 
-로그인 한 번이면 26개 도구 모두 사용 가능. 별도 env 설정 불필요.
+로그인 한 번이면 27개 도구 모두 사용 가능. 별도 env 설정 불필요.
 
 > **MCP에서 AI 에이전트가 직접 설정하기**: CLI 로그인 없이도 AI 에이전트가 `nworks_setup` → `nworks_login_user` 순서로 호출하면 브라우저 로그인만으로 전체 기능을 사용할 수 있습니다. Client Secret과 Private Key 경로는 MCP 설정의 `env` 필드 또는 시스템 환경변수로 미리 설정해야 합니다.
 
-### MCP 도구 목록 (26개)
+### MCP 도구 목록 (27개)
 
 | 도구 | 설명 | 필요 인증 |
 |------|------|----------|
@@ -119,7 +119,8 @@ nworks login --user --scope "calendar calendar.read file file.read mail mail.rea
 | `nworks_message_members` | 채널 구성원 조회 | Service Account |
 | `nworks_directory_members` | 조직 구성원 조회 | Service Account |
 | **캘린더** | | |
-| `nworks_calendar_list` | 캘린더 일정 조회 | User OAuth (calendar.read) |
+| `nworks_calendar_list` | 모든 캘린더의 일정 조회 (집계) | User OAuth (calendar.read) |
+| `nworks_calendar_calendars` | 캘린더 목록 및 ID 조회 | User OAuth (calendar.read) |
 | `nworks_calendar_create` | 캘린더 일정 생성 | User OAuth (calendar + calendar.read) |
 | `nworks_calendar_update` | 캘린더 일정 수정 | User OAuth (calendar + calendar.read) |
 | `nworks_calendar_delete` | 캘린더 일정 삭제 | User OAuth (calendar + calendar.read) |
@@ -199,11 +200,17 @@ nworks directory members   # 조직 구성원 목록
 ### 캘린더 (User OAuth)
 
 ```bash
-# 오늘 일정 조회
+# 오늘 일정 조회 (모든 캘린더 집계)
 nworks calendar list
+
+# 캘린더 목록 및 ID 조회
+nworks calendar calendars
 
 # 기간 지정
 nworks calendar list --from "2026-03-14T00:00:00+09:00" --until "2026-03-14T23:59:59+09:00"
+
+# 특정 캘린더만 조회
+nworks calendar list --calendar "<calendarId>"
 
 # 일정 생성
 nworks calendar create --title "회의" --start "2026-03-14T14:00+09:00" --end "2026-03-14T15:00+09:00"

@@ -14,7 +14,7 @@ Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-server
 </p>
 
 Full-featured MCP server for LINE WORKS (NAVER WORKS).
-CLI + MCP server — 26 tools covering messages, calendar, drive, mail, tasks, and boards.
+CLI + MCP server — 27 tools covering messages, calendar, drive, mail, tasks, and boards.
 
 ## Quickstart
 
@@ -100,7 +100,7 @@ Then add to your MCP config (`~/.config/claude/claude_desktop_config.json`):
 }
 ```
 
-One login enables all 26 tools. No extra env setup needed.
+One login enables all 27 tools. No extra env setup needed.
 
 > Without CLI login, an AI agent can call `nworks_setup` → `nworks_login_user` to authenticate via browser directly. Client Secret and Private Key path must be pre-configured via MCP config `env` field or system environment variables.
 
@@ -119,7 +119,8 @@ One login enables all 26 tools. No extra env setup needed.
 | `nworks_message_members` | List channel members | Service Account |
 | `nworks_directory_members` | List organization members | Service Account |
 | **Calendar** | | |
-| `nworks_calendar_list` | List calendar events | User OAuth (calendar.read) |
+| `nworks_calendar_list` | List calendar events across all calendars | User OAuth (calendar.read) |
+| `nworks_calendar_calendars` | List the user's calendars and their IDs | User OAuth (calendar.read) |
 | `nworks_calendar_create` | Create calendar event | User OAuth (calendar + calendar.read) |
 | `nworks_calendar_update` | Update calendar event | User OAuth (calendar + calendar.read) |
 | `nworks_calendar_delete` | Delete calendar event | User OAuth (calendar + calendar.read) |
@@ -199,11 +200,17 @@ nworks directory members   # List organization members
 ### Calendar (User OAuth)
 
 ```bash
-# List today's events
+# List today's events (aggregated across all calendars)
 nworks calendar list
+
+# List the user's calendars and their IDs
+nworks calendar calendars
 
 # Specify date range
 nworks calendar list --from "2026-03-14T00:00:00+09:00" --until "2026-03-14T23:59:59+09:00"
+
+# Only a specific calendar
+nworks calendar list --calendar "<calendarId>"
 
 # Create event
 nworks calendar create --title "Meeting" --start "2026-03-14T14:00+09:00" --end "2026-03-14T15:00+09:00"

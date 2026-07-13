@@ -2,54 +2,84 @@ import { Command } from "commander";
 import * as calendarApi from "../api/calendar.js";
 import { output } from "../output/format.js";
 import { cliError } from "../output/cli-error.js";
-
-function todayRange(): { from: string; until: string } {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  return {
-    from: `${yyyy}-${mm}-${dd}T00:00:00+09:00`,
-    until: `${yyyy}-${mm}-${dd}T23:59:59+09:00`,
-  };
-}
+import { todaySeoulRange } from "../utils/datetime.js";
 
 const listCommand = new Command("list")
-  .description("List calendar events (requires User OAuth with calendar.read or calendar scope)")
+  .description("List calendar events across all calendars (requires User OAuth with calendar.read or calendar scope)")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--from <dateTime>", "Start (YYYY-MM-DDThh:mm:ss+09:00, default: today 00:00)")
   .option("--until <dateTime>", "End (YYYY-MM-DDThh:mm:ss+09:00, default: today 23:59)")
+  .option("--calendar <calendarId>", "Only this calendar (default: all calendars)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
   .action(async (opts) => {
     try {
-      const defaults = todayRange();
+      const defaults = todaySeoulRange();
       const from = (opts.from as string | undefined) ?? defaults.from;
       const until = (opts.until as string | undefined) ?? defaults.until;
       const userId = (opts.user as string | undefined) ?? "me";
+      const profile = opts.profile as string;
+      const calendarId = opts.calendar as string | undefined;
 
-      const result = await calendarApi.listEvents(
-        from,
-        until,
+      const fmt = (c: calendarApi.CalendarEvent) => ({
+        eventId: c.eventId,
+        summary: c.summary,
+        start: c.start.dateTime
+          ? `${c.start.dateTime} (${c.start.timeZone ?? ""})`
+          : c.start.date ?? "",
+        end: c.end.dateTime
+          ? `${c.end.dateTime} (${c.end.timeZone ?? ""})`
+          : c.end.date ?? "",
+        location: c.location ?? "",
+      });
+
+      if (calendarId) {
+        // 단일 캘린더 조회
+        const result = await calendarApi.listEventsInCalendar(
+          calendarId,
+          from,
+          until,
+          userId,
+          profile
+        );
+        const events = result.events.flatMap((e) =>
+          e.eventComponents.map((c) => ({ ...fmt(c), calendar: calendarId }))
+        );
+        output({ events, count: events.length }, opts);
+        return;
+      }
+
+      // 기본: 모든 캘린더 집계
+      const { events: raw, calendarCount, skippedCalendars } =
+        await calendarApi.listAllEvents(from, until, userId, profile);
+      const events = raw.map((c) => ({ ...fmt(c), calendar: c.calendarName }));
+
+      output(
+        { events, count: events.length, calendarCount, skippedCalendars },
+        opts
+      );
+    } catch (err) {
+      cliError(err, opts, "calendar");
+    }
+  });
+
+const calendarsCommand = new Command("calendars")
+  .description("List the user's calendars and their IDs (requires User OAuth with calendar.read or calendar scope)")
+  .option("--user <userId>", "Target user ID (default: me)")
+  .option("--profile <name>", "Profile name", "default")
+  .option("--json", "JSON output")
+  .action(async (opts) => {
+    try {
+      const userId = (opts.user as string | undefined) ?? "me";
+      const calendars = await calendarApi.listCalendars(
         userId,
         opts.profile as string
       );
-
-      const events = result.events.flatMap((e) =>
-        e.eventComponents.map((c) => ({
-          eventId: c.eventId,
-          summary: c.summary,
-          start: c.start.dateTime
-            ? `${c.start.dateTime} (${c.start.timeZone ?? ""})`
-            : c.start.date ?? "",
-          end: c.end.dateTime
-            ? `${c.end.dateTime} (${c.end.timeZone ?? ""})`
-            : c.end.date ?? "",
-          location: c.location ?? "",
-        }))
-      );
-
-      output({ events, count: events.length }, opts);
+      const list = calendars.map((c) => ({
+        calendarId: c.calendarId,
+        name: c.calendarName,
+      }));
+      output({ calendars: list, count: list.length }, opts);
     } catch (err) {
       cliError(err, opts, "calendar");
     }
@@ -178,6 +208,7 @@ const deleteCommand = new Command("delete")
 export const calendarCommand = new Command("calendar")
   .description("Calendar operations (requires User OAuth)")
   .addCommand(listCommand)
+  .addCommand(calendarsCommand)
   .addCommand(createCommand)
   .addCommand(updateCommand)
   .addCommand(deleteCommand);
