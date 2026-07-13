@@ -264,9 +264,15 @@ nworks mail list
 # 읽지 않은 메일만
 nworks mail list --unread
 
-# 메일 상세 조회
+# 메일 상세 조회 (본문은 기본적으로 정제된 평문)
 nworks mail read --id <mailId>
+
+# 원본 HTML 본문 그대로 보기
+nworks mail read --id <mailId> --html
 ```
+
+> 메일 본문은 기본적으로 HTML 태그를 제거한 읽기 좋은 평문으로 반환됩니다 (AI 요약에 적합).
+> 원본 HTML이 필요하면 `--html`(CLI) 또는 `format: "html" | "both"`(MCP `nworks_mail_read`)을 사용하세요.
 
 ### 할 일 (User OAuth)
 

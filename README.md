@@ -264,9 +264,15 @@ nworks mail list
 # Unread only
 nworks mail list --unread
 
-# Read mail detail
+# Read mail detail (body is cleaned to plain text by default)
 nworks mail read --id <mailId>
+
+# Keep the raw HTML body instead
+nworks mail read --id <mailId> --html
 ```
+
+> The mail body is HTML-stripped to readable plain text by default (great for AI summaries).
+> Use `--html` (CLI) or `format: "html" | "both"` (MCP `nworks_mail_read`) to get the original HTML.
 
 ### Tasks (User OAuth)
 

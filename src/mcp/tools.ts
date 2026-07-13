@@ -13,6 +13,7 @@ import { buildAuthorizeUrl, startOAuthCallbackServer, revokeToken } from "../aut
 import { mcpErrorHint } from "../utils/error-hints.js";
 import { generateSecureState, validateLocalPath, sanitizeFileName } from "../utils/sanitize.js";
 import { todaySeoulRange } from "../utils/datetime.js";
+import { htmlToText } from "../utils/html-to-text.js";
 
 export function registerTools(server: McpServer): void {
   // Tool 0: 초기 설정
@@ -649,34 +650,50 @@ OAuth Redirect URI: http://localhost:9876/callback`,
   // Tool 13: 메일 상세 조회
   server.tool(
     "nworks_mail_read",
-    "특정 메일의 상세 내용(본문, 첨부파일 등)을 조회합니다. '이 메일 내용 보여줘' 등의 요청에 사용. mailId는 nworks_mail_list로 조회 가능. User OAuth 인증 필요 (mail.read scope)",
+    "특정 메일의 상세 내용(본문, 첨부파일 등)을 조회합니다. '이 메일 내용 보여줘', '요약해줘' 등의 요청에 사용. 본문(body)은 기본적으로 HTML 태그를 걷어낸 정제 텍스트로 반환하므로 그대로 읽고 요약하기 좋습니다. 원본 HTML이 필요하면 format을 'html' 또는 'both'로 지정하세요. mailId는 nworks_mail_list로 조회 가능. User OAuth 인증 필요 (mail.read scope)",
     {
       mailId: z.number().describe("메일 ID (nworks_mail_list로 조회 가능)"),
       userId: z.string().optional().describe("대상 사용자 ID (미지정 시 me)"),
+      format: z
+        .enum(["text", "html", "both"])
+        .optional()
+        .describe("본문 형식 (기본 text=정제 텍스트, html=원본 HTML, both=정제+원본). 대부분 text로 충분"),
     },
-    async ({ mailId, userId }) => {
+    async ({ mailId, userId, format }) => {
       try {
         const result = await mailApi.readMail(
           mailId,
           userId ?? "me"
         );
         const mail = result.mail;
+        const fmt = format ?? "text";
+
+        const payload: Record<string, unknown> = {
+          mailId: mail.mailId,
+          from: mail.from,
+          to: mail.to,
+          cc: mail.cc ?? [],
+          subject: mail.subject,
+          date: mail.receivedTime,
+          attachments: result.attachments?.map((a) => ({
+            id: a.attachmentId,
+            filename: a.filename,
+            contentType: a.contentType,
+            size: a.size,
+          })) ?? [],
+        };
+
+        if (fmt === "html") {
+          payload.body = mail.body;
+          payload.bodyFormat = "html";
+        } else {
+          payload.body = htmlToText(mail.body);
+          payload.bodyFormat = "text";
+          if (fmt === "both") payload.bodyHtml = mail.body;
+        }
+
         return {
-          content: [{ type: "text" as const, text: JSON.stringify({
-            mailId: mail.mailId,
-            from: mail.from,
-            to: mail.to,
-            cc: mail.cc ?? [],
-            subject: mail.subject,
-            body: mail.body,
-            date: mail.receivedTime,
-            attachments: result.attachments?.map((a) => ({
-              id: a.attachmentId,
-              filename: a.filename,
-              contentType: a.contentType,
-              size: a.size,
-            })) ?? [],
-          }) }],
+          content: [{ type: "text" as const, text: JSON.stringify(payload) }],
         };
       } catch (err) {
         return {

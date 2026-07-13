@@ -2,6 +2,7 @@ import { Command } from "commander";
 import * as mailApi from "../api/mail.js";
 import { output } from "../output/format.js";
 import { cliError } from "../output/cli-error.js";
+import { htmlToText } from "../utils/html-to-text.js";
 
 const sendCommand = new Command("send")
   .description("Send a mail (requires User OAuth with mail scope)")
@@ -88,6 +89,7 @@ const listCommand = new Command("list")
 const readCommand = new Command("read")
   .description("Read a specific mail (requires User OAuth with mail or mail.read scope)")
   .requiredOption("--id <mailId>", "Mail ID")
+  .option("--html", "Output the raw HTML body instead of cleaned text", false)
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
@@ -100,6 +102,9 @@ const readCommand = new Command("read")
       );
 
       const mail = result.mail;
+      const rawBody = mail.body;
+      const wantHtml = opts.html as boolean;
+
       output(
         {
           mailId: mail.mailId,
@@ -107,7 +112,9 @@ const readCommand = new Command("read")
           to: mail.to,
           cc: mail.cc ?? [],
           subject: mail.subject,
-          body: mail.body,
+          body: wantHtml ? rawBody : htmlToText(rawBody),
+          // JSON 출력 시 원본 HTML도 함께 실어 손실 없이 스크립팅 가능하게 한다
+          ...(opts.json && !wantHtml ? { bodyHtml: rawBody } : {}),
           date: mail.receivedTime,
           attachments: result.attachments?.map((a) => ({
             id: a.attachmentId,
