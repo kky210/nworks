@@ -1,8 +1,8 @@
-# nworks
+# nworks-plus
 
-[![npm version](https://img.shields.io/npm/v/nworks.svg)](https://www.npmjs.com/package/nworks)
-[![license](https://img.shields.io/npm/l/nworks.svg)](LICENSE)
-[![npm downloads](https://img.shields.io/npm/dm/nworks.svg)](https://www.npmjs.com/package/nworks)
+[![npm version](https://img.shields.io/npm/v/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
+[![license](https://img.shields.io/npm/l/nworks-plus.svg)](LICENSE)
+[![npm downloads](https://img.shields.io/npm/dm/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
 [![nworks MCP server](https://glama.ai/mcp/servers/yjcho9317/nworks/badges/score.svg)](https://glama.ai/mcp/servers/yjcho9317/nworks)
 
 Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)
@@ -19,7 +19,7 @@ NAVER WORKS (LINE WORKS) 최초의 MCP 서버.
 ## Quickstart
 
 ```bash
-npm install -g nworks
+npm install -g nworks-plus
 nworks login --user
 nworks calendar list
 ```
@@ -49,8 +49,8 @@ Claude → nworks_mail_read (각각)
 ## Install
 
 ```bash
-npx nworks             # 바로 실행
-npm install -g nworks  # 글로벌 설치
+npx nworks-plus             # 바로 실행
+npm install -g nworks-plus  # 글로벌 설치
 ```
 
 ## 로그인
@@ -399,7 +399,7 @@ NWORKS_VERBOSE=1           # 디버그 로깅
   "mcpServers": {
     "nworks": {
       "command": "npx",
-      "args": ["-y", "nworks", "mcp"],
+      "args": ["-y", "nworks-plus", "mcp"],
       "env": {
         "NWORKS_CLIENT_SECRET": "<Client Secret>",
         "NWORKS_PRIVATE_KEY_PATH": "<Private Key 파일 절대 경로 (Service Account 사용 시)>"

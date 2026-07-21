@@ -1,8 +1,8 @@
-# nworks
+# nworks-plus
 
-[![npm version](https://img.shields.io/npm/v/nworks.svg)](https://www.npmjs.com/package/nworks)
-[![license](https://img.shields.io/npm/l/nworks.svg)](LICENSE)
-[![npm downloads](https://img.shields.io/npm/dm/nworks.svg)](https://www.npmjs.com/package/nworks)
+[![npm version](https://img.shields.io/npm/v/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
+[![license](https://img.shields.io/npm/l/nworks-plus.svg)](LICENSE)
+[![npm downloads](https://img.shields.io/npm/dm/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
 [![nworks MCP server](https://glama.ai/mcp/servers/yjcho9317/nworks/badges/score.svg)](https://glama.ai/mcp/servers/yjcho9317/nworks)
 
 Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)
@@ -19,7 +19,7 @@ CLI + MCP server — 28 tools covering messages, calendar, drive, mail, tasks, a
 ## Quickstart
 
 ```bash
-npm install -g nworks
+npm install -g nworks-plus
 nworks login --user
 nworks calendar list
 ```
@@ -49,8 +49,8 @@ Claude → nworks_mail_read (each)
 ## Install
 
 ```bash
-npx nworks             # Run directly
-npm install -g nworks  # Global install
+npx nworks-plus             # Run directly
+npm install -g nworks-plus  # Global install
 ```
 
 ## Login
@@ -399,7 +399,7 @@ Sensitive values (Client Secret, Private Key path) must be set via MCP config `e
   "mcpServers": {
     "nworks": {
       "command": "npx",
-      "args": ["-y", "nworks", "mcp"],
+      "args": ["-y", "nworks-plus", "mcp"],
       "env": {
         "NWORKS_CLIENT_SECRET": "<Client Secret>",
         "NWORKS_PRIVATE_KEY_PATH": "<Private Key file absolute path (for Service Account)>"
