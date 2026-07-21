@@ -1,4 +1,4 @@
-import { basename, resolve, sep } from "node:path";
+import { posix, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
 
 /** 경로 세그먼트에서 /, \, .. 을 차단하여 경로 탈출을 방지한다 */
@@ -13,12 +13,19 @@ export function sanitizePathSegment(value: string): string {
   return encodeURIComponent(value);
 }
 
-/** CRLF 헤더 주입 방지를 위해 파일명을 살균한다 */
+/**
+ * CRLF 헤더 주입 방지를 위해 파일명을 살균한다.
+ *
+ * 경로 분리는 `posix.basename`으로 한다. 플랫폼 기본 `basename`을 쓰면 Windows에서만
+ * `\`까지 구분자로 취급해 `file\name.txt`가 `name.txt`로 잘리는 등 결과가 갈리기 때문이다.
+ * `/`는 basename이 제거하고 `\`는 아래 치환에서 `_`가 되므로, 반환값에는 어느 플랫폼에서든
+ * 경로 구분자가 남지 않는다(경로 탈출 불가).
+ */
 export function sanitizeFileName(name: string): string {
   if (!name || typeof name !== "string") {
     throw new Error("File name must be a non-empty string");
   }
-  const base = basename(name);
+  const base = posix.basename(name);
   return base.replace(/[\r\n"\\]/g, "_");
 }
 
