@@ -3,7 +3,6 @@
 [![npm version](https://img.shields.io/npm/v/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
 [![license](https://img.shields.io/npm/l/nworks-plus.svg)](LICENSE)
 [![npm downloads](https://img.shields.io/npm/dm/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
-[![nworks MCP server](https://glama.ai/mcp/servers/yjcho9317/nworks/badges/score.svg)](https://glama.ai/mcp/servers/yjcho9317/nworks)
 
 Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)
 
