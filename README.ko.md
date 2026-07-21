@@ -14,7 +14,7 @@ Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-server
 </p>
 
 NAVER WORKS (LINE WORKS) 최초의 MCP 서버.
-메시지, 캘린더, 드라이브, 메일, 할 일, 게시판 — 28개 도구를 CLI와 AI 에이전트에서 쓸 수 있습니다.
+메시지, 캘린더, 드라이브, 메일, 할 일, 게시판 — 31개 도구를 CLI와 AI 에이전트에서 쓸 수 있습니다.
 
 ## Quickstart
 
@@ -104,7 +104,7 @@ nworks login --user --scope "calendar calendar.read file file.read mail mail.rea
 
 > **MCP에서 AI 에이전트가 직접 설정하기**: CLI 로그인 없이도 AI 에이전트가 `nworks_setup` → `nworks_login_user` 순서로 호출하면 브라우저 로그인만으로 전체 기능을 사용할 수 있습니다. Client Secret과 Private Key 경로는 MCP 설정의 `env` 필드 또는 시스템 환경변수로 미리 설정해야 합니다.
 
-### MCP 도구 목록 (28개)
+### MCP 도구 목록 (31개)
 
 | 도구 | 설명 | 필요 인증 |
 |------|------|----------|
@@ -128,6 +128,9 @@ nworks login --user --scope "calendar calendar.read file file.read mail mail.rea
 | `nworks_drive_list` | 드라이브 파일/폴더 목록 | User OAuth (file.read) |
 | `nworks_drive_upload` | 드라이브 파일 업로드 | User OAuth (file) |
 | `nworks_drive_download` | 드라이브 파일 다운로드 (5MB 초과 시 로컬 저장) | User OAuth (file.read) |
+| `nworks_drive_sharedrive_list` | 팀 공유 드라이브 목록 | User OAuth (file.read) |
+| `nworks_drive_sharedrive_files` | 공유 드라이브 내 파일 목록 | User OAuth (file.read) |
+| `nworks_drive_sharedrive_download` | 공유 드라이브 파일 다운로드 | User OAuth (file.read) |
 | **메일** | | |
 | `nworks_mail_send` | 메일 전송 | User OAuth (mail) |
 | `nworks_mail_list` | 메일 목록 조회 | User OAuth (mail.read) |
@@ -248,6 +251,17 @@ nworks drive download --file-id <fileId>
 
 # 다운로드 경로/파일명 지정
 nworks drive download --file-id <fileId> --out ./downloads --name report.pdf
+
+# ── 공유 드라이브 (개인 "내 드라이브"와 별개인 팀 공유 저장소) ──
+# 공유 드라이브 목록 (sharedriveId 확인)
+nworks drive sharedrive-list
+
+# 공유 드라이브 파일 목록 (루트 → 폴더 진입)
+nworks drive sharedrive-files --drive <sharedriveId>
+nworks drive sharedrive-files --drive <sharedriveId> --folder <fileId>
+
+# 공유 드라이브 파일 다운로드
+nworks drive sharedrive-download --drive <sharedriveId> --file-id <fileId> --out ./downloads
 ```
 
 ### 메일 (User OAuth)

@@ -33,6 +33,17 @@ export interface FileListResult {
   responseMetaData?: { nextCursor?: string };
 }
 
+export interface SharedDrive {
+  sharedriveId: string;
+  name: string;
+  permissionType?: string;
+}
+
+export interface SharedDriveListResult {
+  sharedDrives: SharedDrive[];
+  responseMetaData?: { nextCursor?: string };
+}
+
 export interface UploadUrlResult {
   uploadUrl: string;
   offset: number;
@@ -232,13 +243,14 @@ export async function uploadBuffer(
   return (await uploadRes.json()) as UploadResult;
 }
 
-export async function downloadFile(
-  fileId: string,
-  userId = "me",
-  profile = "default"
+/**
+ * `/download` 엔드포인트는 storage.worksmobile.com 으로의 302 리다이렉트를 반환한다.
+ * 개인 드라이브와 공유 드라이브가 동일한 흐름을 쓰므로 헬퍼로 공용화한다.
+ */
+async function downloadViaRedirect(
+  url: string,
+  profile: string
 ): Promise<{ buffer: Buffer; fileName?: string }> {
-  const url = `${BASE_URL}/users/${sanitizePathSegment(userId)}/drive/files/${sanitizePathSegment(fileId)}/download`;
-
   if (process.env["NWORKS_VERBOSE"] === "1") {
     console.error(`[nworks] GET ${url} (get download URL)`);
   }
@@ -282,4 +294,94 @@ export async function downloadFile(
   }
 
   return { buffer, fileName };
+}
+
+export async function downloadFile(
+  fileId: string,
+  userId = "me",
+  profile = "default"
+): Promise<{ buffer: Buffer; fileName?: string }> {
+  const url = `${BASE_URL}/users/${sanitizePathSegment(userId)}/drive/files/${sanitizePathSegment(fileId)}/download`;
+  return downloadViaRedirect(url, profile);
+}
+
+// ── 공유 드라이브 (Shared Drive) ──────────────────────────────────────────
+// 개인 "내 드라이브"(/users/{userId}/drive/...)와 별개인 팀 공유 저장소.
+// 공식 API: GET /sharedrives, /sharedrives/{id}/files[/{fileId}/children], .../download
+
+interface RawSharedDrive {
+  sharedriveId: string;
+  name?: string;
+  sharedriveName?: string;
+  permissionType?: string;
+}
+
+export async function listSharedDrives(
+  count = 100,
+  cursor?: string,
+  profile = "default"
+): Promise<SharedDriveListResult> {
+  const params = new URLSearchParams();
+  params.set("count", String(count));
+  if (cursor) params.set("cursor", cursor);
+
+  const url = `${BASE_URL}/sharedrives?${params.toString()}`;
+
+  if (process.env["NWORKS_VERBOSE"] === "1") {
+    console.error(`[nworks] GET ${url}`);
+  }
+
+  const res = await authedFetch(url, { method: "GET" }, profile);
+
+  if (!res.ok) return handleError(res);
+
+  const data = (await res.json()) as {
+    sharedDrives?: RawSharedDrive[];
+    sharedrives?: RawSharedDrive[];
+    responseMetaData?: { nextCursor?: string };
+  };
+  const raw = data.sharedDrives ?? data.sharedrives ?? [];
+  const sharedDrives = raw.map((d) => ({
+    sharedriveId: d.sharedriveId,
+    name: d.name ?? d.sharedriveName ?? "",
+    permissionType: d.permissionType,
+  }));
+  return { sharedDrives, responseMetaData: data.responseMetaData };
+}
+
+export async function listSharedDriveFiles(
+  sharedriveId: string,
+  folderId?: string,
+  count = 20,
+  cursor?: string,
+  profile = "default"
+): Promise<FileListResult> {
+  const base = `${BASE_URL}/sharedrives/${sanitizePathSegment(sharedriveId)}/files`;
+  const path = folderId ? `${base}/${sanitizePathSegment(folderId)}/children` : base;
+
+  const params = new URLSearchParams();
+  params.set("count", String(count));
+  if (cursor) params.set("cursor", cursor);
+
+  const url = `${path}?${params.toString()}`;
+
+  if (process.env["NWORKS_VERBOSE"] === "1") {
+    console.error(`[nworks] GET ${url}`);
+  }
+
+  const res = await authedFetch(url, { method: "GET" }, profile);
+
+  if (!res.ok) return handleError(res);
+
+  const data = (await res.json()) as FileListResult;
+  return { files: data.files ?? [], responseMetaData: data.responseMetaData };
+}
+
+export async function downloadSharedDriveFile(
+  sharedriveId: string,
+  fileId: string,
+  profile = "default"
+): Promise<{ buffer: Buffer; fileName?: string }> {
+  const url = `${BASE_URL}/sharedrives/${sanitizePathSegment(sharedriveId)}/files/${sanitizePathSegment(fileId)}/download`;
+  return downloadViaRedirect(url, profile);
 }

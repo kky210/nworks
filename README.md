@@ -104,7 +104,7 @@ One login enables all 28 tools. No extra env setup needed.
 
 > Without CLI login, an AI agent can call `nworks_setup` → `nworks_login_user` to authenticate via browser directly. Client Secret and Private Key path must be pre-configured via MCP config `env` field or system environment variables.
 
-### MCP Tools (28)
+### MCP Tools (31)
 
 | Tool | Description | Auth |
 |------|-------------|------|
@@ -128,6 +128,9 @@ One login enables all 28 tools. No extra env setup needed.
 | `nworks_drive_list` | List drive files/folders | User OAuth (file.read) |
 | `nworks_drive_upload` | Upload file to drive | User OAuth (file) |
 | `nworks_drive_download` | Download file (saves locally if >5MB) | User OAuth (file.read) |
+| `nworks_drive_sharedrive_list` | List team shared drives | User OAuth (file.read) |
+| `nworks_drive_sharedrive_files` | List files in a shared drive | User OAuth (file.read) |
+| `nworks_drive_sharedrive_download` | Download a file from a shared drive | User OAuth (file.read) |
 | **Mail** | | |
 | `nworks_mail_send` | Send mail | User OAuth (mail) |
 | `nworks_mail_list` | List mailbox | User OAuth (mail.read) |
@@ -248,6 +251,17 @@ nworks drive download --file-id <fileId>
 
 # Specify output path/name
 nworks drive download --file-id <fileId> --out ./downloads --name report.pdf
+
+# ── Shared drives (team storage, separate from personal "My Drive") ──
+# List shared drives (get sharedriveId)
+nworks drive sharedrive-list
+
+# List files in a shared drive (root, then drill into a folder)
+nworks drive sharedrive-files --drive <sharedriveId>
+nworks drive sharedrive-files --drive <sharedriveId> --folder <fileId>
+
+# Download a file from a shared drive
+nworks drive sharedrive-download --drive <sharedriveId> --file-id <fileId> --out ./downloads
 ```
 
 ### Mail (User OAuth)
