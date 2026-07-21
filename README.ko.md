@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/nworks-plus.svg)](LICENSE)
 [![npm downloads](https://img.shields.io/npm/dm/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
 
-Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)
+yjcho9317님의 [nworks](https://github.com/yjcho9317/nworks)를 포크한 프로젝트입니다. 원본은 [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)에 등재되어 있습니다.
 
 [🇺🇸 English](README.md) | 🇰🇷 한국어 | [🇯🇵 日本語](README.ja.md)
 

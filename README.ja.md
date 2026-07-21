@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/nworks-plus.svg)](LICENSE)
 [![npm downloads](https://img.shields.io/npm/dm/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
 
-Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)
+yjcho9317 氏の [nworks](https://github.com/yjcho9317/nworks) のフォークです。オリジナルは [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) に掲載されています。
 
 [🇺🇸 English](README.md) | [🇰🇷 한국어](README.ko.md) | 🇯🇵 日本語
 

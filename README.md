@@ -4,7 +4,7 @@
 [![license](https://img.shields.io/npm/l/nworks-plus.svg)](LICENSE)
 [![npm downloads](https://img.shields.io/npm/dm/nworks-plus.svg)](https://www.npmjs.com/package/nworks-plus)
 
-Featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers)
+A fork of [nworks](https://github.com/yjcho9317/nworks) by yjcho9317, which is featured in [awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers).
 
 🇺🇸 English | [🇰🇷 한국어](README.ko.md) | [🇯🇵 日本語](README.ja.md)
 
