@@ -1,6 +1,6 @@
 {
   "name": "nworks-plus",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "CLI and MCP server for NAVER WORKS / LINE WORKS — control messages, calendar, drive, mail, tasks, and boards from terminal or AI agents (Claude, Cursor)",
   "type": "module",
   "bin": {
@@ -35,9 +35,9 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yjcho9317/nworks.git"
+    "url": "git+https://github.com/kky210/nworks.git"
   },
-  "homepage": "https://github.com/yjcho9317/nworks#readme",
+  "homepage": "https://github.com/kky210/nworks#readme",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=18.0.0"
