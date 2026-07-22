@@ -12,7 +12,8 @@ const listCommand = new Command("list")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await taskApi.listTasks(
         opts.category as string,
@@ -55,7 +56,8 @@ const createCommand = new Command("create")
   .option("--user <userId>", "Creator user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const assigneeIds = opts.assignee
         ? (opts.assignee as string).split(",").map((s: string) => s.trim())
@@ -95,7 +97,8 @@ const updateCommand = new Command("update")
   .option("--status <status>", "Set status: done or todo")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const profile = opts.profile as string;
       const taskId = opts.id as string;
@@ -148,7 +151,8 @@ const deleteCommand = new Command("delete")
   .requiredOption("--id <taskId>", "Task ID")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       await taskApi.deleteTask(
         opts.id as string,

@@ -8,7 +8,8 @@ export const logoutCommand = new Command("logout")
   .description("Remove stored credentials and tokens")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const profile = opts.profile as string;
       try {

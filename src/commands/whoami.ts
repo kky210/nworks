@@ -21,7 +21,8 @@ export const whoamiCommand = new Command("whoami")
   .description("Show current authentication status")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const profile = opts.profile as string;
       const creds = await loadCredentials(profile);

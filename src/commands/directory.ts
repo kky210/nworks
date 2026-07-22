@@ -7,7 +7,8 @@ const membersCommand = new Command("members")
   .description("List organization members (requires directory.read scope)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await directoryApi.listUsers(opts.profile as string);
       const formatted = {

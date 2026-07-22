@@ -9,7 +9,8 @@ const listCommand = new Command("list")
   .option("--cursor <cursor>", "Pagination cursor")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await boardApi.listBoards(
         parseInt(opts.count as string, 10),
@@ -39,7 +40,8 @@ const postsCommand = new Command("posts")
   .option("--cursor <cursor>", "Pagination cursor")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await boardApi.listPosts(
         opts.board as string,
@@ -72,7 +74,8 @@ const readCommand = new Command("read")
   .requiredOption("--post <postId>", "Post ID")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const post = await boardApi.readPost(
         opts.board as string,
@@ -108,7 +111,8 @@ const createCommand = new Command("create")
   .option("--notify", "Send notification")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const post = await boardApi.createPost({
         boardId: opts.board as string,
