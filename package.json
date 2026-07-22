@@ -1,6 +1,6 @@
 {
   "name": "nworks-plus",
-  "version": "1.4.4",
+  "version": "1.4.5",
   "description": "CLI and MCP server for NAVER WORKS / LINE WORKS — control messages, calendar, drive, mail, tasks, and boards from terminal or AI agents (Claude, Cursor)",
   "type": "module",
   "bin": {
