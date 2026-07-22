@@ -12,7 +12,8 @@ const listCommand = new Command("list")
   .option("--calendar <calendarId>", "Only this calendar (default: all calendars)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const defaults = todaySeoulRange();
       const from = (opts.from as string | undefined) ?? defaults.from;
@@ -68,7 +69,8 @@ const calendarsCommand = new Command("calendars")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const userId = (opts.user as string | undefined) ?? "me";
       const calendars = await calendarApi.listCalendars(
@@ -98,7 +100,8 @@ const createCommand = new Command("create")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const attendees = opts.attendees
         ? (opts.attendees as string).split(",").map((e: string) => ({ email: e.trim() }))
@@ -149,7 +152,8 @@ const updateCommand = new Command("update")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const hasUpdate =
         opts.title || opts.start || opts.end || opts.description || opts.location || opts.attendees;
@@ -191,7 +195,8 @@ const deleteCommand = new Command("delete")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       await calendarApi.deleteEvent(
         opts.id as string,

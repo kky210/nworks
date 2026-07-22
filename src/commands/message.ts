@@ -14,7 +14,8 @@ const sendCommand = new Command("send")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
   .option("--dry-run", "Print request without sending")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       if (!opts.to && !opts.channel) {
         throw new Error("Either --to or --channel is required.");
@@ -47,7 +48,8 @@ const membersCommand = new Command("members")
   .requiredOption("--channel <channelId>", "Channel ID")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await messageApi.listMembers(
         opts.channel as string,

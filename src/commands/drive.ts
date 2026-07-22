@@ -13,7 +13,8 @@ const listCommand = new Command("list")
   .option("--cursor <cursor>", "Pagination cursor")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await driveApi.listFiles(
         (opts.user as string | undefined) ?? "me",
@@ -53,7 +54,8 @@ const uploadCommand = new Command("upload")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
   .option("--dry-run", "Print request without uploading")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       if (opts.dryRun) {
         output(
@@ -103,7 +105,8 @@ const downloadCommand = new Command("download")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await driveApi.downloadFile(
         opts.fileId as string,
@@ -138,7 +141,8 @@ const sharedriveListCommand = new Command("sharedrive-list")
   .option("--cursor <cursor>", "Pagination cursor")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await driveApi.listSharedDrives(
         parseInt(opts.count as string, 10),
@@ -167,7 +171,8 @@ const sharedriveFilesCommand = new Command("sharedrive-files")
   .option("--cursor <cursor>", "Pagination cursor")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await driveApi.listSharedDriveFiles(
         opts.drive as string,
@@ -206,7 +211,8 @@ const sharedriveDownloadCommand = new Command("sharedrive-download")
   .option("--name <filename>", "Output filename (default: original name)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await driveApi.downloadSharedDriveFile(
         opts.drive as string,

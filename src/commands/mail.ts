@@ -20,7 +20,8 @@ const sendCommand = new Command("send")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
   .option("--dry-run", "Print request without sending")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const sendOpts: mailApi.SendMailOptions = {
         to: opts.to as string,
@@ -54,7 +55,8 @@ const listCommand = new Command("list")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await mailApi.listMails(
         parseInt(opts.folder as string, 10),
@@ -97,7 +99,8 @@ const readCommand = new Command("read")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const result = await mailApi.readMail(
         parseInt(opts.id as string, 10),
@@ -142,7 +145,8 @@ const attachmentCommand = new Command("attachment")
   .option("--user <userId>", "Target user ID (default: me)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const { filename, buffer } = await mailApi.downloadAttachment(
         parseInt(opts.id as string, 10),

@@ -33,7 +33,8 @@ export const loginCommand = new Command("login")
   .option("--domain-id <id>", "Domain ID (optional)")
   .option("--profile <name>", "Profile name", "default")
   .option("--json", "JSON output")
-  .action(async (opts) => {
+  .action(async (_opts, cmd: Command) => {
+    const opts = cmd.optsWithGlobals();
     try {
       const profile = opts.profile as string;
 
