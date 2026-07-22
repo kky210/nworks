@@ -1,7 +1,21 @@
 import { Command } from "commander";
-import { loadCredentials, loadToken } from "../auth/config.js";
+import { loadCredentials, loadToken, loadUserToken } from "../auth/config.js";
 import { output } from "../output/format.js";
 import { cliError } from "../output/cli-error.js";
+
+function describeToken(token: { expiresAt: number } | null): {
+  valid: boolean;
+  expiresAt: string;
+} {
+  const expiresAt = token?.expiresAt;
+  if (typeof expiresAt !== "number" || isNaN(expiresAt) || expiresAt <= 0) {
+    return { valid: false, expiresAt: "(no token)" };
+  }
+  return {
+    valid: expiresAt > Date.now() / 1000,
+    expiresAt: new Date(expiresAt * 1000).toISOString(),
+  };
+}
 
 export const whoamiCommand = new Command("whoami")
   .description("Show current authentication status")
@@ -12,17 +26,10 @@ export const whoamiCommand = new Command("whoami")
       const profile = opts.profile as string;
       const creds = await loadCredentials(profile);
       const token = await loadToken(profile);
+      const userToken = await loadUserToken(profile);
 
-      const expiresAt = token ? token.expiresAt : null;
-      const isValid =
-        typeof expiresAt === "number" && !isNaN(expiresAt)
-          ? expiresAt > Date.now() / 1000
-          : false;
-
-      let tokenExpiresAt = "(no token)";
-      if (typeof expiresAt === "number" && !isNaN(expiresAt) && expiresAt > 0) {
-        tokenExpiresAt = new Date(expiresAt * 1000).toISOString();
-      }
+      const service = describeToken(token);
+      const user = describeToken(userToken);
 
       output(
         {
@@ -31,8 +38,11 @@ export const whoamiCommand = new Command("whoami")
           clientId: creds.clientId,
           botId: creds.botId ?? "(not set)",
           domainId: creds.domainId ?? "(not set)",
-          tokenValid: isValid,
-          tokenExpiresAt,
+          tokenValid: service.valid,
+          tokenExpiresAt: service.expiresAt,
+          userOAuthValid: user.valid,
+          userOAuthExpiresAt: user.expiresAt,
+          userOAuthScope: userToken?.scope ?? "(not set)",
         },
         opts
       );
